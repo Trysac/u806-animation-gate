@@ -17,4 +17,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Sample `.fbx`, `.glb` and `.gltf` files: import the model, read curves through action slots (Blender 5 removed `Action.fcurves`), use world space and drop importer prefixes from clip names.
 - Flag a planted foot that moves slower than `base_speed_ms` in an in-place clip, not only a faster one.
+- Ignore the bone shape mesh that the glTF importer adds, which spoiled the framing and made a file without a mesh look valid.
 - Keep the clip name when a Unity `.meta` file has named curves before its events.
