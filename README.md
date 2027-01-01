@@ -1,52 +1,67 @@
-# animation-gate
+# trysac-animation-gate
 
-[![PyPI version](https://img.shields.io/pypi/v/trysac-animation-gate)](https://pypi.org/project/trysac-animation-gate/)
-[![License: MIT](https://img.shields.io/pypi/l/trysac-animation-gate)](LICENSE)
-[![CI](https://github.com/Trysac/u806-animation-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u806-animation-gate/actions/workflows/ci.yml)
-
-Gate for skeletal animation clips that checks T-pose, loop seams, foot skating, attack events and unit coverage, and reports each clip as pass, fail or not measured
+Gate for skeletal animation clips. It checks, for every unit of a game, that the five actions (`idle`, `move`, `attack`, `damage`, `death`) are present, that no clip is a static T-pose, that loops close, that feet do not skate, that bone lengths hold and that attacks carry a hit event. Each clip is reported as pass, fail or not measured.
 
 ## Problem
 
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+A hero shipped in T-pose, units had no reaction to damage and attacks had no gesture. Each defect was found by playing the game, because nothing checked the clips of every unit beforehand. `animation_gate` runs these checks over a unit list and writes a machine-readable report.
 
 ## Install
 
-```sh
-pip install trysac-animation-gate
-# or
-uv add trysac-animation-gate
+Install from the repository:
+
+```
+pip install git+https://github.com/Trysac/u806-animation-gate
 ```
 
-Requires Python 3.11 or newer. No runtime dependencies.
+The package has no runtime dependencies and requires Python 3.11 or newer. The package is imported as `animation_gate`.
 
 ## Usage
 
-```python
-import animation_gate
-
-# normalize() trims surrounding whitespace and lower-cases the text.
-print(animation_gate.normalize("  Hello World "))  # -> "hello world"
-
-# Blank input is rejected explicitly instead of returning an empty string.
-try:
-    animation_gate.normalize("   ")
-except ValueError as exc:
-    print(f"rejected: {exc}")
+```
+python -m animation_gate check --units unidades.json --limits limites.json --out salida/
 ```
 
-## Documentation
+```python
+from datetime import UTC, datetime
+from pathlib import Path
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+from animation_gate import run_check
 
-## How to verify
+report = run_check(Path("unidades.json"), Path("limites.json"), Path("salida"), datetime.now(UTC))
+print(report["verdict"])
+```
 
-Run `make ci` from the repository root. It runs the same gate as the factory and CI, and it must pass before a pull request.
+## Public API
 
-## License
+- `animation_gate.run_check(units_path, limits_path, out_dir, now) -> dict`: checks every unit, writes `report.json` and the contact sheets into `out_dir`, and returns the report. Paths inside the unit list are relative to the folder of `units_path`. `now` is injected so that two runs differ only in `date`.
+- `animation_gate.AnimGateError`: raised for invalid or oversized inputs. Its `code` attribute is a stable identifier (for example `missing-input`, `bad-json`, `bad-units`, `bad-limits`, `bad-sampler`, `bad-events`).
+- `animation_gate.__version__`.
+- CLI exit codes: 0 pass (also advisory), 1 fail, 2 input error, 3 not measured.
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+Output: `report.json` follows the contract `tool-report.v1` (`tool`, `tool_version`, `date`, `inputs`, `config_sha256`, `verdict`, `findings`, `summary`). A finding has a `rule`, a `severity` (`info`, `warning` or `error`), a `subject`, a `value`, a `limit` and a `message`. The run verdict is `fail` with any `error` finding, else `not_measured` when something could not be measured, else `pass`. Each clip also gets a local HTML contact sheet in `contact/` showing the first, hit, middle and last frame, with relative image paths `../frames/<unit>/<action>/<label>.png`.
+
+Inputs: the unit list follows `unit-list.v1`. Every threshold and clip flag (`loop`, `in_place`, `base_speed_ms`, `declared-code`) lives in `limites.json`, keyed by file and clip. Both schemas ship in `src/animation_gate/schemas/`. Files are bounded: 64 MiB per JSON file, 10000 units, 100000 frames per clip, 1024 joints and 64 interpenetration parts.
+
+## How it measures
+
+1. `src/animation_gate/blender/sample.py` runs inside Blender as a separate process and writes `<file>.sample.json` with per-frame joint positions and quaternions. It is the only module that imports `bpy`. A unit whose sample is missing is reported as not measured.
+2. The pure rules in `src/animation_gate/core/` read that JSON. Rotation angles always come from quaternions with the sign corrected, never from Euler angles.
+3. Hit events are read only from the Unity `.meta` of the file or from `<file>.events.json`, never from the FBX.
+
+Foot contact is inferred, not read from the animation: a foot is in contact in a frame pair when its height is within `skate_m` of the floor (`floor_height_m`) in both frames. Its horizontal speed minus `base_speed_ms` is compared with `skate_speed_ms`. An in-place clip without `base_speed_ms` is reported as not measured.
+
+## Limits you must review
+
+The default thresholds, including the foot-skate values, are starting values that are not validated against production data. Keep them configurable and tune them in `limites.json`.
+
+The gate does not judge whether an animation looks good, and no clip quality is judged by eye. Retargeting and motion editing are not provided.
+
+Security notes: see [docs/SECURITY.md](docs/SECURITY.md).
+
+## Deviations from the request
+
+- The Python module is `animation_gate` (from the identity), not `anim_gate`.
+- No console script is installed; use `python -m animation_gate`.
+- The schemas live in the package, not in a top-level `schemas/` folder.
+- The Blender-dependent test is marked `conformance` and is skipped, with the reason printed, when Blender is missing. The clip-rule tests use generated synthetic joint arrays.

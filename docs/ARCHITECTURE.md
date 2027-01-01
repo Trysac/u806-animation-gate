@@ -1,29 +1,14 @@
 # Architecture
 
-## Purpose
+`animation_gate` is split in three layers.
 
-`trysac-animation-gate` is a small, dependency-free Python library: Gate for skeletal animation clips that checks T-pose, loop seams, foot skating, attack events and unit coverage, and reports each clip as pass, fail or not measured
-
-## Shape
-
-```text
-caller code --> animation_gate (public API in __init__.py)
-                    |
-                    +-- pure functions, no I/O, no global state
-```
-
-- **Public API**: the names listed in `__all__` of `src/animation_gate/__init__.py`. Anything else is
-  internal and may change without a major version.
-- **Errors**: invalid input raises built-in exceptions (`ValueError`, `TypeError`) with a clear
-  message; the library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, isolate it in its own module behind a small
-  interface and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/check.py` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
+- `core/` holds the pure rules (`rules.py`) and quaternion maths (`quat.py`). No I/O, no Blender import.
+- `loader.py`, `events.py`, `schema.py`, `check.py` and `cli.py` read bounded inputs, validate them (C6 unit list, limits file, sampler JSON), run the rules and write the C5 report and contact sheets.
+- `blender/sample.py` is the only file that imports `bpy`; it runs as a separate process and writes the per-frame JSON that the gate measures.
 
 ## Decisions
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- Findings carry a severity only. The run verdict is `fail` with any `error`, else `not_measured` when a `not-measured` finding exists, else `pass`. `interpenetration` is a warning and `declared-code` is an info.
+- Limits: JSON files are capped at 64 MiB, 10000 units, 100000 frames per clip, 1024 joints and 64 interpenetration parts. Every failure raises `AnimGateError` with a stable `code`.
+- Reports are sorted and written with sorted keys, so two runs differ only in `date`.
+- Hit events come only from `.meta` or `<file>.events.json`.
