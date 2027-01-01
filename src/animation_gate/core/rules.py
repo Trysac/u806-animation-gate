@@ -59,7 +59,8 @@ def _skate(
     if in_place and base_speed is None:
         msg = "foot-skate needs base_speed_ms for an in-place clip"
         return [finding("not-measured", "info", subject, None, None, msg)]
-    base = base_speed or 0.0
+    # In place, the floor moves under the clip: a planted foot must move at the base speed.
+    base = (base_speed or 0.0) if in_place else 0.0
     frames = clip["frames"]
     dt = 1.0 / clip["fps"]
     out = []
@@ -71,7 +72,7 @@ def _skate(
             if max(pa[2], pb[2]) - lim["floor_height_m"] > lim["skate_m"]:
                 continue
             speed = math.hypot(pb[0] - pa[0], pb[1] - pa[1]) / dt
-            worst = max(worst, speed - base)
+            worst = max(worst, abs(speed - base))
         if worst > lim["skate_speed_ms"]:
             msg = f"foot {foot} slides on the floor"
             out.append(

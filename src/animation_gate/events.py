@@ -20,26 +20,42 @@ class Event:
     normalized: bool
 
 
-_NAME = re.compile(r"^\s*(?:-\s*)?name:\s*(.+?)\s*$")
+_NAME = re.compile(r"^(\s*(?:-\s*)?)name:\s*(.+?)\s*$")
 _TIME = re.compile(r"^\s*-\s*time:\s*(\S+)")
 _FUNC = re.compile(r"^\s*functionName:\s*(.*?)\s*$")
 
 
 def parse_meta(text: str) -> dict[str, list[Event]]:
-    """Parse the clip events of a Unity ``.meta`` file (times are normalized)."""
+    """Parse the clip events of a Unity ``.meta`` file (times are normalized).
+
+    Only the ``name`` key of a clip names it: curves and other nested lists also hold names, so the
+    column of the key decides.
+    """
     out: dict[str, list[Event]] = {}
-    in_clips = False
+    section: int | None = None
+    column = 0
     clip: str | None = None
     pending: float | None = None
     for line in text.splitlines():
+        indent = len(line) - len(line.lstrip())
         if line.strip() == "clipAnimations:":
-            in_clips = True
+            section, column = indent, 0
             continue
-        if not in_clips:
+        if section is None or not line.strip():
             continue
+        is_item = line.lstrip().startswith("- ")
+        if indent < section or (indent == section and not is_item):
+            section, clip = None, None
+            continue
+        if not column:
+            column = indent + 2
+        if is_item and indent + 2 == column:
+            clip, pending = None, None
         name = _NAME.match(line)
         if name:
-            clip = name.group(1).strip("'\"")
+            if len(name.group(1)) != column:
+                continue
+            clip = name.group(2).strip("'\"")
             out.setdefault(clip, [])
             pending = None
             continue

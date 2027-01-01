@@ -139,6 +139,10 @@ def test_foot_skate_and_in_place(tmp_path: Path) -> None:
     assert by_rule(report, "foot-skate") == []
     assert by_rule(report, "not-measured")[0]["subject"] == "hero/move"
     cfg = {"move": {"in_place": True, "base_speed_ms": 3.0}}
+    still = by_rule(check(tmp_path / "c", clips=clips, clip_cfg=cfg, defaults=loose), "foot-skate")
+    assert [f["value"] for f in still] == [3.0]
+    assert "foot_r" in still[0]["message"]
+    clips["move"] = make_clip(foot_x=[0, 0.1, 0.2, 0.3, 0.4], foot_r_x=[0, 0.1, 0.2, 0.3, 0.4])
     report = check(tmp_path / "b", clips=clips, clip_cfg=cfg, defaults=loose)
     assert by_rule(report, "foot-skate") == []
     assert report["verdict"] == "pass"
@@ -192,6 +196,40 @@ def test_events_from_meta(tmp_path: Path) -> None:
     late = META.replace("0.5", "1.5")
     report = check(tmp_path / "late", events={}, meta=late)
     assert by_rule(report, "event-outside-clip")[0]["limit"] == 1.0
+
+
+def test_meta_curve_names_are_not_clips() -> None:
+    meta = """ModelImporter:
+  animations:
+    clipAnimations:
+    - serializedVersion: 16
+      name: attack
+      curves:
+      - name: Weight
+        curve:
+          m_Curve:
+          - serializedVersion: 3
+            time: 0
+      events:
+      - time: 0.5
+        functionName: Hit
+    - name: idle
+      events: []
+  humanDescription:
+    skeleton:
+    - name: Root
+"""
+    assert parse_meta(meta) == {"attack": [Event("Hit", 0.5, True)], "idle": []}
+
+
+def test_shot_list_names_every_sheet_image(tmp_path: Path) -> None:
+    check(tmp_path)
+    shots = json.loads((tmp_path / "out" / "shots.json").read_text())["shots"]
+    sheets = "".join(p.read_text() for p in (tmp_path / "out" / "contact").glob("*.html"))
+    assert len(shots) == sheets.count("<img")
+    assert all(f'src="../{shot["path"]}"' in sheets for shot in shots)
+    hit = next(s for s in shots if s["path"] == "frames/hero/attack/hit.png")
+    assert (hit["file"], hit["clip"], hit["frame"]) == ("hero.fbx", "attack", 2)
 
 
 def test_event_source(tmp_path: Path) -> None:

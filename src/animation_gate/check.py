@@ -57,7 +57,10 @@ def _event_findings(
     return out, index
 
 
-def _sheet(out_dir: Path, uid: str, action: str, frames: int, hit: int | None) -> None:
+def _sheet(
+    out_dir: Path, uid: str, action: str, frames: int, hit: int | None, source: tuple[str, str]
+) -> list[dict[str, Any]]:
+    """Write one contact sheet and return the frames that Blender must render for it."""
     middle = frames // 2
     shots = [
         ("first", 0, ""),
@@ -71,8 +74,11 @@ def _sheet(out_dir: Path, uid: str, action: str, frames: int, hit: int | None) -
         f"<title>{html.escape(uid)} / {html.escape(action)}</title></head><body>",
         f"<h1>{html.escape(uid)} / {html.escape(action)}</h1>",
     ]
+    wanted: list[dict[str, Any]] = []
     for label, index, note in shots:
-        src = f"../frames/{html.escape(uid)}/{html.escape(action)}/{label}.png"
+        path = f"frames/{uid}/{action}/{label}.png"
+        wanted.append({"file": source[0], "clip": source[1], "frame": index, "path": path})
+        src = f"../{html.escape(path)}"
         caption = f"{label}: frame {index}{note}"
         lines.append(
             f'<figure><img src="{src}" alt="{label}"><figcaption>{caption}</figcaption></figure>'
@@ -81,15 +87,17 @@ def _sheet(out_dir: Path, uid: str, action: str, frames: int, hit: int | None) -
     target = out_dir / "contact" / f"{uid}--{action}.html"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+    return wanted
 
 
 def _check_unit(
     unit: dict[str, Any], base: Path, reader: Reader, cfg: dict[str, Any], out_dir: Path
-) -> tuple[list[Finding], int]:
+) -> tuple[list[Finding], int, list[dict[str, Any]]]:
     uid = unit["id"]
     actions = unit["actions"]
     out: list[Finding] = []
     measured = 0
+    shots: list[dict[str, Any]] = []
     files = sorted({spec["file"] for spec in actions.values() if "file" in spec})
     samples: dict[str, dict[str, Any] | None] = {}
     static: set[str] = set()
@@ -148,12 +156,12 @@ def _check_unit(
                 subject, spec["clip"], clip, cache[name], cfg["hit_event_names"]
             )
             out += found
-        _sheet(out_dir, uid, action, len(clip["frames"]), hit)
-    return out, measured
+        shots += _sheet(out_dir, uid, action, len(clip["frames"]), hit, (name, spec["clip"]))
+    return out, measured, shots
 
 
 def run_check(units_path: Path, limits_path: Path, out_dir: Path, now: datetime) -> dict[str, Any]:
-    """Check every unit, write ``report.json`` and the contact sheets, return the report.
+    """Check every unit, write ``report.json``, ``shots.json`` and the contact sheets.
 
     Paths inside the unit list are relative to the folder of ``units_path``. ``now`` is injected
     so that two runs differ only in ``date``.
@@ -164,10 +172,12 @@ def run_check(units_path: Path, limits_path: Path, out_dir: Path, now: datetime)
     cfg, cfg_sha = load_limits(reader, limits_path)
     findings: list[Finding] = []
     measured = 0
+    shots: list[dict[str, Any]] = []
     for unit in sorted(units["units"], key=lambda u: u["id"]):
-        found, count = _check_unit(unit, base, reader, cfg, out_dir)
+        found, count, wanted = _check_unit(unit, base, reader, cfg, out_dir)
         findings += found
         measured += count
+        shots += wanted
     findings.sort(key=lambda f: (f["subject"], f["rule"], f["message"]))
     errors = sum(1 for f in findings if f["severity"] == "error")
     warnings = sum(1 for f in findings if f["severity"] == "warning")
@@ -197,4 +207,6 @@ def run_check(units_path: Path, limits_path: Path, out_dir: Path, now: datetime)
     out_dir.mkdir(parents=True, exist_ok=True)
     text = json.dumps(report, sort_keys=True, indent=2) + "\n"
     (out_dir / "report.json").write_bytes(text.encode("utf-8"))
+    plan = json.dumps({"shots": shots}, sort_keys=True, indent=2) + "\n"
+    (out_dir / "shots.json").write_bytes(plan.encode("utf-8"))
     return report

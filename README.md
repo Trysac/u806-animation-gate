@@ -35,7 +35,7 @@ print(report["verdict"])
 ## Public API
 
 - `animation_gate.run_check(units_path, limits_path, out_dir, now) -> dict`: checks every unit, writes `report.json` and the contact sheets into `out_dir`, and returns the report. Paths inside the unit list are relative to the folder of `units_path`. `now` is injected so that two runs differ only in `date`.
-- `animation_gate.AnimGateError`: raised for invalid or oversized inputs. Its `code` attribute is a stable identifier (for example `missing-input`, `bad-json`, `bad-units`, `bad-limits`, `bad-sampler`, `bad-events`).
+- `animation_gate.AnimGateError`: raised for invalid or oversized inputs. Its `code` attribute is a stable identifier (for example `missing-input`, `bad-json`, `bad-units`, `bad-limits`, `bad-sample`, `bad-events`).
 - `animation_gate.__version__`.
 - CLI exit codes: 0 pass (also advisory), 1 fail, 2 input error, 3 not measured.
 
@@ -45,11 +45,18 @@ Inputs: the unit list follows `unit-list.v1`. Every threshold and clip flag (`lo
 
 ## How it measures
 
-1. `src/animation_gate/blender/sample.py` runs inside Blender as a separate process and writes `<file>.sample.json` with per-frame joint positions and quaternions. It is the only module that imports `bpy`. A unit whose sample is missing is reported as not measured.
+1. `src/animation_gate/blender/sample.py` runs inside Blender as a separate process. `sample` imports an `.fbx`, `.glb`, `.gltf` or `.blend` file and writes `<file>.sample.json` with per-frame joint positions (world space, metres) and quaternions; importer prefixes such as `Armature|` are dropped from clip names. It is the only module that imports `bpy`. A unit whose sample is missing is reported as not measured.
 2. The pure rules in `src/animation_gate/core/` read that JSON. Rotation angles always come from quaternions with the sign corrected, never from Euler angles.
 3. Hit events are read only from the Unity `.meta` of the file or from `<file>.events.json`, never from the FBX.
+4. `check` writes `shots.json`, the list of frames each contact sheet shows. `render` makes those images in Blender; until it runs, the sheets have no pictures.
 
-Foot contact is inferred, not read from the animation: a foot is in contact in a frame pair when its height is within `skate_m` of the floor (`floor_height_m`) in both frames. Its horizontal speed minus `base_speed_ms` is compared with `skate_speed_ms`. An in-place clip without `base_speed_ms` is reported as not measured.
+```
+blender -b --factory-startup --python-exit-code 1 --python sample.py -- sample hero.fbx hero.fbx.sample.json foot_l,foot_r
+python -m animation_gate check --units unidades.json --limits limites.json --out out
+blender -b --factory-startup --python-exit-code 1 --python sample.py -- render out/shots.json . out
+```
+
+Foot contact is inferred, not read from the animation: a foot is in contact in a frame pair when its height is within `skate_m` of the floor (`floor_height_m`) in both frames. Its horizontal speed is compared with `skate_speed_ms`. In an in-place clip the floor moves under the feet, so the value compared is the difference, in either direction, between the foot speed and `base_speed_ms`. An in-place clip without `base_speed_ms` is reported as not measured.
 
 ## Limits you must review
 
@@ -64,4 +71,4 @@ Security notes: see [docs/SECURITY.md](docs/SECURITY.md).
 - The Python module is `animation_gate` (from the identity), not `anim_gate`.
 - No console script is installed; use `python -m animation_gate`.
 - The schemas live in the package, not in a top-level `schemas/` folder.
-- The Blender-dependent test is marked `conformance` and is skipped, with the reason printed, when Blender is missing. The clip-rule tests use generated synthetic joint arrays.
+- The Blender-dependent test is marked `conformance` and builds a model, samples it, checks it and renders its sheets. It looks for Blender in `BLENDER` and then in `PATH`, and is skipped, with the reason printed, when Blender is missing. The clip-rule tests use generated synthetic joint arrays.

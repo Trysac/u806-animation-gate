@@ -35,16 +35,18 @@ def make_clip(
     hand_len: list[float] | None = None,
     ends: list[int] | None = None,
     foot_r_y: float = -0.1,
+    foot_r_x: list[float] | None = None,
 ) -> dict[str, Any]:
     turns = angles or [20 * math.sin(2 * math.pi * k / (n - 1)) for k in range(n)]
     frames = []
     for k in range(n):
         fx = foot_x[k] if foot_x else 0.0
+        rx = foot_r_x[k] if foot_r_x else 0.0
         hl = hand_len[k] if hand_len else 0.3
         joints = {
             "root": {"p": [0.0, 0.0, 1.0], "q": quat_z(turns[k])},
             "foot_l": {"p": [fx, 0.1, 0.0], "q": quat_z(0)},
-            "foot_r": {"p": [0.0, foot_r_y, 0.0], "q": quat_z(0)},
+            "foot_r": {"p": [rx, foot_r_y, 0.0], "q": quat_z(0)},
             "hand": {"p": [hl, 0.0, 1.0], "q": quat_z(0)},
         }
         frames.append({"joints": joints})
