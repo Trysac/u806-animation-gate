@@ -73,3 +73,12 @@ def test_blender_round_trip(tmp_path: Path, suffix: str) -> None:
     shots = json.loads((out / "shots.json").read_text())["shots"]
     assert len(shots) == 8
     assert all((out / shot["path"]).read_bytes()[:4] == b"\x89PNG" for shot in shots)
+
+
+@pytest.mark.conformance
+def test_blender_reports_a_model_without_mesh(tmp_path: Path) -> None:
+    _blender(Path(__file__).with_name("make_model.py"), str(tmp_path / "hero"))
+    out = tmp_path / "bare.sample.json"
+    script = PACKAGE / "blender" / "sample.py"
+    _blender(script, "sample", str(tmp_path / "hero-bare.glb"), str(out), "foot_l")
+    assert load_sample(out.read_bytes())["has_mesh"] is False

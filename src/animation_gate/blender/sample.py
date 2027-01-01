@@ -46,6 +46,13 @@ def _armature(bpy: Any) -> Any:  # pragma: no cover
     return next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
 
 
+def _meshes(bpy: Any) -> list[Any]:  # pragma: no cover
+    """Meshes of the model, without the bone shape that the glTF importer adds to the file."""
+    arms = [o for o in bpy.data.objects if o.type == "ARMATURE"]
+    shapes = {b.custom_shape.name for arm in arms for b in arm.pose.bones if b.custom_shape}
+    return [o for o in bpy.data.objects if o.type == "MESH" and o.name not in shapes]
+
+
 def _fcurves(action: Any) -> list[Any]:  # pragma: no cover
     if hasattr(action, "fcurves"):  # removed in Blender 5
         return list(action.fcurves)
@@ -77,7 +84,7 @@ def _play(arm: Any, action: Any) -> None:  # pragma: no cover
 
 
 def _sample(bpy: Any, feet: list[str]) -> dict[str, Any]:  # pragma: no cover
-    has_mesh = any(o.type == "MESH" for o in bpy.data.objects)
+    has_mesh = bool(_meshes(bpy))
     arm = _armature(bpy)
     if arm is None:
         return {"has_mesh": has_mesh, "rest": {}, "bones": [], "feet": [], "clips": {}}
@@ -126,7 +133,7 @@ def _bounds(bpy: Any) -> tuple[Any, float]:  # pragma: no cover
     graph = bpy.context.evaluated_depsgraph_get()
     points = [
         obj.matrix_world @ vector(corner)
-        for obj in (o.evaluated_get(graph) for o in bpy.data.objects if o.type == "MESH")
+        for obj in (o.evaluated_get(graph) for o in _meshes(bpy))
         for corner in obj.bound_box
     ]
     if not points:

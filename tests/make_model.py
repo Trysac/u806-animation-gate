@@ -40,6 +40,8 @@ def main() -> None:
         filepath=out + ".fbx", bake_anim_use_all_actions=True, add_leaf_bones=False
     )
     bpy.ops.export_scene.gltf(filepath=out + ".glb", export_animation_mode="ACTIONS")
+    bpy.data.objects.remove(mesh)
+    bpy.ops.export_scene.gltf(filepath=out + "-bare.glb", export_animation_mode="ACTIONS")
 
 
 if __name__ == "__main__":
