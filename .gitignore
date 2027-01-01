@@ -1,0 +1,29 @@
+# Virtual environments
+.venv/
+venv/
+
+# Caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build output
+dist/
+build/
+*.egg-info/
+
+# Coverage
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Agent harness scratch files, rewritten while an agent works here (never committed)
+.claude/tmp/
