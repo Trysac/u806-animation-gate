@@ -1,0 +1,27 @@
+{
+  "config_sha256": "fe81f4d9f57b3aebd90cea1ba9f249de6097cbd7a89d8d55d20f1347c32ec106",
+  "date": "2027-01-02T01:26:02.943892+00:00",
+  "findings": [],
+  "inputs": [
+    {
+      "path": "biped.glb.events.json",
+      "sha256": "f20a9326301b85f810f7724c30b8f001781558033f9e6b81e8beb9062aabb831"
+    },
+    {
+      "path": "biped.glb.sample.json",
+      "sha256": "0b6995ec49f533f951f70312657facff34610d1d92d96b6aef4b481623885378"
+    },
+    {
+      "path": "limites.json",
+      "sha256": "fe81f4d9f57b3aebd90cea1ba9f249de6097cbd7a89d8d55d20f1347c32ec106"
+    },
+    {
+      "path": "unidades.json",
+      "sha256": "29746f0ca041951186783b3d439e58be501223f1f02eafa04c3b21ecf60ec3ae"
+    }
+  ],
+  "summary": "1 units, 5 clips measured: 0 errors, 0 warnings, 0 not measured",
+  "tool": "anim-gate",
+  "tool_version": "0.1.0",
+  "verdict": "pass"
+}

@@ -1,0 +1,36 @@
+{
+  "config_sha256": "3e02f0ee04fc41a662084c3531ef5d9a133113cbbbec056ccfc975ced1fc62ef",
+  "date": "2027-01-02T01:26:05.432731+00:00",
+  "findings": [
+    {
+      "limit": null,
+      "message": "no hit event",
+      "rule": "missing-event",
+      "severity": "error",
+      "subject": "biped/attack",
+      "value": null
+    }
+  ],
+  "inputs": [
+    {
+      "path": "biped.fbx.events.json",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "biped.fbx.sample.json",
+      "sha256": "683702b055e9eca85adc7a97fe4f015165c3a3eb6fd52fbb86fcda8e8264c97f"
+    },
+    {
+      "path": "limites.json",
+      "sha256": "3e02f0ee04fc41a662084c3531ef5d9a133113cbbbec056ccfc975ced1fc62ef"
+    },
+    {
+      "path": "unidades.json",
+      "sha256": "62ee97b7923514df7a698227c12a6e29b6a21380d3f3f9b29749454927ab85af"
+    }
+  ],
+  "summary": "1 units, 5 clips measured: 1 errors, 0 warnings, 0 not measured",
+  "tool": "anim-gate",
+  "tool_version": "0.1.0",
+  "verdict": "fail"
+}
