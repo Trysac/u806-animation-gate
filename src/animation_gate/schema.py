@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,39 @@ def load_schema(name: str) -> dict[str, Any]:
     path = Path(__file__).parent / "schemas" / f"{name}.schema.json"
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return data
+
+
+# Every keyword that ``validate`` enforces, and the annotations it can ignore. A test keeps the
+# shipped schemas inside this set, so a contract update cannot bring a rule nobody checks.
+ENFORCED = frozenset(
+    {
+        "$ref",
+        "additionalProperties",
+        "enum",
+        "format",
+        "items",
+        "maxLength",
+        "minItems",
+        "minLength",
+        "oneOf",
+        "pattern",
+        "properties",
+        "required",
+        "type",
+    }
+)
+ANNOTATIONS = frozenset({"$schema", "$id", "$defs", "title", "description"})
+
+
+def _is_date_time(text: str) -> bool:
+    """RFC 3339: a full date and time with an offset."""
+    if re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)", text) is None:
+        return False
+    try:
+        datetime.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
 
 
 def _is(value: Any, kind: str) -> bool:
@@ -38,8 +72,8 @@ def validate(
 ) -> list[str]:
     """Return the list of violations of ``schema`` (empty when valid).
 
-    Supports type, enum, pattern, maxLength, required, properties, additionalProperties=false,
-    items, oneOf and local ``$ref``.
+    Supports the keywords in ``ENFORCED``; ``additionalProperties`` only as ``false``, ``format``
+    only as ``date-time`` and ``$ref`` only inside the same schema.
     """
     root = root if root is not None else schema
     ref = schema.get("$ref")
@@ -59,6 +93,10 @@ def validate(
     if isinstance(instance, str):
         if len(instance) > schema.get("maxLength", len(instance)):
             errors.append(f"{path}: string too long")
+        if len(instance) < schema.get("minLength", 0):
+            errors.append(f"{path}: string too short")
+        if schema.get("format") == "date-time" and not _is_date_time(instance):
+            errors.append(f"{path}: not a date-time with an offset")
         pattern = schema.get("pattern")
         if pattern is not None and re.fullmatch(pattern, instance) is None:
             errors.append(f"{path}: does not match the required pattern")
@@ -72,6 +110,8 @@ def validate(
                 errors += validate(value, props[key], root, f"{path}.{key}")
             elif schema.get("additionalProperties") is False:
                 errors.append(f"{path}: unexpected key {key}")
+    if isinstance(instance, list) and len(instance) < schema.get("minItems", 0):
+        errors.append(f"{path}: too few items")
     if isinstance(instance, list) and "items" in schema:
         for index, item in enumerate(instance):
             errors += validate(item, schema["items"], root, f"{path}[{index}]")
