@@ -1,5 +1,7 @@
 # trysac-animation-gate
 
+> **Level: L1.** Tested on 2027-01-01 with Blender 5.2.3, on Windows. The clips that must fail were proven in Blender. The pass cases that the tool needs for L2, animations approved by a person, were not run. CI does not run the engine. Cases, results and limits: [evidence/2027-01-01](evidence/2027-01-01/README.md).
+
 Gate for skeletal animation clips. It checks, for every unit of a game, that the five actions (`idle`, `move`, `attack`, `damage`, `death`) are present, that no clip is a static T-pose, that loops close, that feet do not skate, that bone lengths hold and that attacks carry a hit event. Each clip is reported as pass, fail or not measured.
 
 ## Problem

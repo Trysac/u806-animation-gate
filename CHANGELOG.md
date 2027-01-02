@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add the results of the engine run of 2027-01-01 in `evidence/`, and state the tested level and engine in the README.
 - Add `animation_gate`: a gate for skeletal animation clips with T-pose, loop, foot-skate, bone-length, event and unit-coverage rules, a `tool-report.v1` report and HTML contact sheets.
 - Initial project structure from the factory utility template.
 - Write `shots.json` and add a `render` mode to the Blender script, which makes the contact-sheet images.

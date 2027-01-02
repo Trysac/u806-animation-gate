@@ -1,0 +1,36 @@
+{
+  "config_sha256": "3e02f0ee04fc41a662084c3531ef5d9a133113cbbbec056ccfc975ced1fc62ef",
+  "date": "2027-01-02T01:26:02.579199+00:00",
+  "findings": [
+    {
+      "limit": 5.0,
+      "message": "seam pose 28.65 deg, velocity 0.23 m/s",
+      "rule": "loop-jump",
+      "severity": "error",
+      "subject": "biped/idle",
+      "value": 28.6479
+    }
+  ],
+  "inputs": [
+    {
+      "path": "biped.fbx.events.json",
+      "sha256": "f20a9326301b85f810f7724c30b8f001781558033f9e6b81e8beb9062aabb831"
+    },
+    {
+      "path": "biped.fbx.sample.json",
+      "sha256": "424e5dafa9dd62b8302a6d575586e1077025bfcb2ba553870044654e2f529f14"
+    },
+    {
+      "path": "limites.json",
+      "sha256": "3e02f0ee04fc41a662084c3531ef5d9a133113cbbbec056ccfc975ced1fc62ef"
+    },
+    {
+      "path": "unidades.json",
+      "sha256": "62ee97b7923514df7a698227c12a6e29b6a21380d3f3f9b29749454927ab85af"
+    }
+  ],
+  "summary": "1 units, 5 clips measured: 1 errors, 0 warnings, 0 not measured",
+  "tool": "anim-gate",
+  "tool_version": "0.1.0",
+  "verdict": "fail"
+}

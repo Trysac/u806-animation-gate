@@ -1,0 +1,52 @@
+{
+  "config_sha256": "3e02f0ee04fc41a662084c3531ef5d9a133113cbbbec056ccfc975ced1fc62ef",
+  "date": "2027-01-02T01:26:00.517226+00:00",
+  "findings": [
+    {
+      "limit": 0.2,
+      "message": "foot foot_l slides on the floor",
+      "rule": "foot-skate",
+      "severity": "error",
+      "subject": "biped/move",
+      "value": 0.5
+    },
+    {
+      "limit": 0.2,
+      "message": "foot foot_r slides on the floor",
+      "rule": "foot-skate",
+      "severity": "error",
+      "subject": "biped/move",
+      "value": 0.5
+    },
+    {
+      "limit": 0.5,
+      "message": "seam pose 0.00 deg, velocity 0.68 m/s",
+      "rule": "loop-jump",
+      "severity": "error",
+      "subject": "biped/move",
+      "value": 0.6769
+    }
+  ],
+  "inputs": [
+    {
+      "path": "biped.fbx.events.json",
+      "sha256": "f20a9326301b85f810f7724c30b8f001781558033f9e6b81e8beb9062aabb831"
+    },
+    {
+      "path": "biped.fbx.sample.json",
+      "sha256": "42e29ea3863ebcd413228a3c83eac401b3b61327a7c2c3c5b707986dc30113fb"
+    },
+    {
+      "path": "limites.json",
+      "sha256": "3e02f0ee04fc41a662084c3531ef5d9a133113cbbbec056ccfc975ced1fc62ef"
+    },
+    {
+      "path": "unidades.json",
+      "sha256": "62ee97b7923514df7a698227c12a6e29b6a21380d3f3f9b29749454927ab85af"
+    }
+  ],
+  "summary": "1 units, 5 clips measured: 3 errors, 0 warnings, 0 not measured",
+  "tool": "anim-gate",
+  "tool_version": "0.1.0",
+  "verdict": "fail"
+}
